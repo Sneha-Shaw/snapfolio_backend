@@ -26,12 +26,59 @@ const profileSchema = new Schema(
     aboutText: { type: String, default: '' },
     focusAreas: { type: [String], default: [] },
 
+    // Optional richer content for the Services / Testimonials sections.
+    services: {
+      type: [{ _id: false, title: { type: String, required: true }, description: { type: String, default: '' } }],
+      default: [],
+    },
+    testimonials: {
+      type: [
+        {
+          _id: false,
+          name: { type: String, required: true },
+          role: { type: String, default: '' },
+          company: { type: String, default: '' },
+          quote: { type: String, required: true },
+          avatarUrl: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
+
     // Site-wide theme — the client derives every other color token (elevated
-    // surfaces, soft accent tints, etc.) from these three at runtime.
+    // surfaces, soft accent tints, text contrast, etc.) from these at runtime.
     theme: {
+      preset: { type: String, default: 'emerald' },
       accent: { type: String, default: '#34d399' },
       accentStrong: { type: String, default: '#10b981' },
       background: { type: String, default: '#08080a' },
+      font: { type: String, enum: ['sans', 'grotesk', 'serif', 'mono'], default: 'sans' },
+      radius: { type: String, enum: ['sharp', 'rounded', 'soft'], default: 'rounded' },
+    },
+
+    // Last layout preset applied from the admin ('custom' once edited). Only a
+    // label — `layout` below is what actually drives the home page.
+    template: { type: String, default: 'aurora' },
+
+    // Ordered home-page sections, each rendered with a chosen design variant.
+    // Empty means "use the preset named by `template`".
+    layout: {
+      type: [
+        {
+          _id: false,
+          section: {
+            type: String,
+            enum: [
+              'hero', 'about', 'projects', 'experience', 'education', 'skills',
+              'services', 'stats', 'testimonials', 'gallery', 'contact', 'divider',
+            ],
+            required: true,
+          },
+          variant: { type: String, required: true },
+          enabled: { type: Boolean, default: true },
+        },
+      ],
+      default: [],
     },
   },
   { timestamps: true }
