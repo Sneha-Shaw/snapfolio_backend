@@ -45,6 +45,7 @@ export const themeSchema = z.object({
   background: hexColor,
   font: z.enum(SITE_FONTS).optional(),
   radius: z.enum(SITE_RADII).optional(),
+  footer: z.string().max(40).optional(),
 });
 
 export const profileUpdateSchema = z.object({

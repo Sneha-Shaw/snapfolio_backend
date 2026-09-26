@@ -54,6 +54,9 @@ const profileSchema = new Schema(
       background: { type: String, default: '#08080a' },
       font: { type: String, enum: ['sans', 'grotesk', 'serif', 'mono'], default: 'sans' },
       radius: { type: String, enum: ['sharp', 'rounded', 'soft'], default: 'rounded' },
+      // Footer design id (see client/src/components/site/footers.tsx). Empty
+      // means "use the active preset's footer, else classic".
+      footer: { type: String, default: '' },
     },
 
     // Last layout preset applied from the admin ('custom' once edited). Only a
