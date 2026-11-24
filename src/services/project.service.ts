@@ -8,13 +8,13 @@ const PUBLIC_POPULATE = { path: 'technologies', select: 'name slug icon category
 
 export const projectService = {
   /** Public listing — published only, respects displayOrder. */
-  async listPublic() {
-    return Project.find({ published: true }).sort({ displayOrder: 1, createdAt: -1 }).populate(PUBLIC_POPULATE);
+  async listPublic(owner: string) {
+    return Project.find({ owner, published: true }).sort({ displayOrder: 1, createdAt: -1 }).populate(PUBLIC_POPULATE);
   },
 
   /** Admin listing — everything, with lightweight search/filter/pagination. */
-  async listAdmin(opts: { search?: string; published?: boolean; page: number; limit: number }) {
-    const filter: Record<string, unknown> = {};
+  async listAdmin(owner: string, opts: { search?: string; published?: boolean; page: number; limit: number }) {
+    const filter: Record<string, unknown> = { owner };
     if (typeof opts.published === 'boolean') filter.published = opts.published;
     if (opts.search) filter.$text = { $search: opts.search };
 
@@ -31,34 +31,34 @@ export const projectService = {
     return { items, total, page: opts.page, limit: opts.limit, pages: Math.max(1, Math.ceil(total / opts.limit)) };
   },
 
-  async getBySlugPublic(slug: string) {
-    const project = await Project.findOne({ slug, published: true }).populate(PUBLIC_POPULATE);
+  async getBySlugPublic(owner: string, slug: string) {
+    const project = await Project.findOne({ owner, slug, published: true }).populate(PUBLIC_POPULATE);
     if (!project) throw AppError.notFound('Project not found');
     return project;
   },
 
-  async getByIdAdmin(id: string) {
-    const project = await Project.findById(id).populate(PUBLIC_POPULATE);
+  async getByIdAdmin(owner: string, id: string) {
+    const project = await Project.findOne({ _id: id, owner }).populate(PUBLIC_POPULATE);
     if (!project) throw AppError.notFound('Project not found');
     return project;
   },
 
-  async create(input: ProjectCreateInput) {
+  async create(owner: string, input: ProjectCreateInput) {
     const slug = input.slug ? slugify(input.slug) : slugify(input.title);
-    const clash = await Project.findOne({ slug });
+    const clash = await Project.findOne({ owner, slug });
     if (clash) throw AppError.conflict(`A project with slug "${slug}" already exists`);
-    const project = await Project.create({ ...input, slug });
+    const project = await Project.create({ ...input, slug, owner });
     return project.populate(PUBLIC_POPULATE);
   },
 
-  async update(id: string, input: ProjectUpdateInput) {
-    const project = await Project.findById(id);
+  async update(owner: string, id: string, input: ProjectUpdateInput) {
+    const project = await Project.findOne({ _id: id, owner });
     if (!project) throw AppError.notFound('Project not found');
 
     if (input.slug) {
       const slug = slugify(input.slug);
       if (slug !== project.slug) {
-        const clash = await Project.findOne({ slug, _id: { $ne: id } });
+        const clash = await Project.findOne({ owner, slug, _id: { $ne: id } });
         if (clash) throw AppError.conflict(`A project with slug "${slug}" already exists`);
       }
       input.slug = slug;
@@ -69,8 +69,8 @@ export const projectService = {
     return project.populate(PUBLIC_POPULATE);
   },
 
-  async remove(id: string) {
-    const project = await Project.findById(id);
+  async remove(owner: string, id: string) {
+    const project = await Project.findOne({ _id: id, owner });
     if (!project) throw AppError.notFound('Project not found');
 
     // Best-effort cleanup of remote assets — never block deletion on storage errors.
@@ -82,9 +82,9 @@ export const projectService = {
     await project.deleteOne();
   },
 
-  async reorder(items: Array<{ id: string; displayOrder: number }>) {
+  async reorder(owner: string, items: Array<{ id: string; displayOrder: number }>) {
     await Promise.all(
-      items.map(({ id, displayOrder }) => Project.updateOne({ _id: id }, { $set: { displayOrder } }))
+      items.map(({ id, displayOrder }) => Project.updateOne({ _id: id, owner }, { $set: { displayOrder } }))
     );
   },
 };

@@ -17,6 +17,8 @@ const envSchema = z.object({
   // valid resolved against *this* origin, not whichever origin the client
   // (a different port in dev, a different domain in prod) renders it from.
   API_URL: z.string().default('http://localhost:5000'),
+  // Public origin of portfolio-builder — share pages (/s/:username) forward people to <APP_URL>/p/:username.
+  APP_URL: z.string().default('http://localhost:5174'),
 
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
 
@@ -33,6 +35,10 @@ const envSchema = z.object({
   CLOUDINARY_FOLDER: z.string().default('portfolio'),
 
   MAX_UPLOAD_SIZE_MB: z.coerce.number().int().positive().default(5),
+
+  // Account whose portfolio unauthenticated reads (portfolio-site) return.
+  // Empty means the oldest account.
+  SITE_OWNER_EMAIL: z.string().optional().default(''),
 
   ADMIN_NAME: z.string().default('Site Owner'),
   ADMIN_EMAIL: z.string().email().default('admin@example.com'),

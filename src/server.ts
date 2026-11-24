@@ -1,9 +1,15 @@
 import { createApp } from './app';
 import { connectDB } from './config/db';
 import { env } from './config/env';
+import { migrateOwnership } from './migrations/ownership';
+import { migrateUsernames } from './migrations/usernames';
+import { migratePlans } from './migrations/plans';
 
 async function bootstrap() {
   await connectDB();
+  await migrateOwnership();
+  await migrateUsernames();
+  await migratePlans();
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

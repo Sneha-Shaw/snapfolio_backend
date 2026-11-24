@@ -22,8 +22,10 @@ const projectThumbnailSchema = new Schema(
 
 const projectSchema = new Schema(
   {
+    // The account whose portfolio this belongs to.
+    owner: { type: Types.ObjectId, ref: 'AdminUser', required: true, index: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    slug: { type: String, required: true, lowercase: true, trim: true },
     shortDescription: { type: String, required: true, maxlength: 240 },
     description: { type: String, default: '' },
 
@@ -49,6 +51,8 @@ const projectSchema = new Schema(
   { timestamps: true }
 );
 
+// Slugs are unique per account, not globally.
+projectSchema.index({ owner: 1, slug: 1 }, { unique: true });
 projectSchema.index({ published: 1, featured: 1, displayOrder: 1 });
 projectSchema.index({ title: 'text', shortDescription: 'text' });
 

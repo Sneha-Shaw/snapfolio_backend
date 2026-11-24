@@ -19,10 +19,11 @@ async function main() {
     existing.passwordHash = passwordHash;
     existing.name = env.ADMIN_NAME;
     existing.isActive = true;
+    existing.role = 'super_admin';
     await existing.save();
     console.log(`✅ Updated existing admin account: ${email}`);
   } else {
-    await AdminUser.create({ name: env.ADMIN_NAME, email, passwordHash, role: 'admin', isActive: true });
+    await AdminUser.create({ name: env.ADMIN_NAME, email, passwordHash, role: 'super_admin', isActive: true });
     console.log(`✅ Created admin account: ${email}`);
   }
 

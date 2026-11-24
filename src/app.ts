@@ -4,8 +4,9 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import apiRouter from './routes';
+import shareRouter from './routes/share.routes';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler';
-import { clientOrigins, env } from './config/env';
+import { clientOrigins, env, isProd } from './config/env';
 
 export function createApp() {
   const app = express();
@@ -27,7 +28,10 @@ export function createApp() {
       origin(origin, callback) {
         // Allow same-origin/non-browser requests (no Origin header) and any configured client origin.
         if (!origin || clientOrigins.includes(origin)) return callback(null, true);
-        callback(new Error('Not allowed by CORS'));
+        // In dev, Vite may bump to another port (5174, …) if 5173 is taken — allow any localhost port.
+        if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true);
+        // Reject without throwing: omit CORS headers so the browser blocks it, instead of a 500 + stack trace.
+        callback(null, false);
       },
       credentials: true,
     })
@@ -43,6 +47,8 @@ export function createApp() {
   }
 
   app.use('/api', apiRouter);
+  // Link-preview pages for shared portfolios (Open Graph), forwarding to the app.
+  app.use('/s', shareRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,11 +1,13 @@
-import { Schema, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, Types, type InferSchemaType } from 'mongoose';
 
 /**
- * Singleton document. There is exactly one Profile in the collection —
- * enforced at the service layer with findOneAndUpdate(..., { upsert: true }).
+ * One Profile per account — enforced by the unique `owner` index and the
+ * service layer's findOneAndUpdate(..., { upsert: true }).
  */
 const profileSchema = new Schema(
   {
+    // The account whose portfolio this belongs to.
+    owner: { type: Types.ObjectId, ref: 'AdminUser', required: true },
     name: { type: String, default: '' },
     headline: { type: String, default: '' },
     bio: { type: String, default: '' },
@@ -86,6 +88,8 @@ const profileSchema = new Schema(
   },
   { timestamps: true }
 );
+
+profileSchema.index({ owner: 1 }, { unique: true });
 
 export type ProfileAttrs = InferSchemaType<typeof profileSchema>;
 export const Profile = model('Profile', profileSchema);

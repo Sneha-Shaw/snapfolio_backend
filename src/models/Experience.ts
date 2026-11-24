@@ -2,6 +2,8 @@ import { Schema, model, Types, type InferSchemaType } from 'mongoose';
 
 const experienceSchema = new Schema(
   {
+    // The account whose portfolio this belongs to.
+    owner: { type: Types.ObjectId, ref: 'AdminUser', required: true, index: true },
     company: { type: String, required: true, trim: true, maxlength: 120 },
     position: { type: String, required: true, trim: true, maxlength: 120 },
     location: { type: String, default: '' },

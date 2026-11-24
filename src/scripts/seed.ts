@@ -7,10 +7,11 @@
  *
  * Content collections are seeded with ~20 documents each so lists,
  * pagination, and the admin grids have realistic volume to work with.
- * Profile stays a singleton (see models/Profile.ts) and is seeded once.
+ * Everything is seeded into the site owner's portfolio (see findSiteOwnerId);
+ * other accounts' portfolios are never touched.
  *
- * Usage: npm run seed   (safe to re-run — it wipes and re-inserts content
- * collections; it never touches AdminUser, so run `create:admin` separately)
+ * Usage: npm run seed   (safe to re-run — it wipes and re-inserts the site
+ * owner's content; it never touches AdminUser, so run `create:admin` first)
  */
 import { connectDB, disconnectDB } from '../config/db';
 import { Technology } from '../models/Technology';
@@ -19,6 +20,7 @@ import { Experience } from '../models/Experience';
 import { Education } from '../models/Education';
 import { Profile } from '../models/Profile';
 import { SocialLink } from '../models/SocialLink';
+import { findSiteOwnerId } from '../middleware/owner';
 
 const SAMPLE_NOTE =
   '\n\n[Sample seed data - replace via /admin. Not a real production case study.]';
@@ -54,15 +56,19 @@ const technologies = [
 
 async function main() {
   await connectDB();
+  const owner = await findSiteOwnerId();
+  if (!owner) throw new Error('No account to seed into — run `npm run create:admin` first');
+  const own = <T extends object>(docs: T[]) => docs.map((doc) => ({ ...doc, owner }));
 
   console.log('Seeding technologies...');
-  await Technology.deleteMany({});
-  const techDocs = await Technology.insertMany(technologies);
+  await Technology.deleteMany({ owner });
+  const techDocs = await Technology.insertMany(own(technologies));
   const tid = (slug: string) => techDocs.find((t) => t.slug === slug)!._id;
 
   console.log('Seeding profile...');
-  await Profile.deleteMany({});
+  await Profile.deleteMany({ owner });
   await Profile.create({
+    owner,
     name: 'Arnab Das',
     headline: 'Software Engineer - Full-Stack / AI / Systems',
     bio: 'I build full-stack systems, AI-powered applications, and data-driven products.' + SAMPLE_NOTE,
@@ -82,8 +88,8 @@ async function main() {
   });
 
   console.log('Seeding social links...');
-  await SocialLink.deleteMany({});
-  await SocialLink.insertMany([
+  await SocialLink.deleteMany({ owner });
+  await SocialLink.insertMany(own([
     { platform: 'github', label: 'GitHub', url: 'https://github.com', displayOrder: 1, enabled: true },
     { platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com', displayOrder: 2, enabled: true },
     { platform: 'email', label: 'Email', url: 'mailto:hello@example.com', displayOrder: 3, enabled: true },
@@ -104,11 +110,11 @@ async function main() {
     { platform: 'other', label: 'Kaggle', url: 'https://kaggle.com', icon: 'kaggle', displayOrder: 18, enabled: false },
     { platform: 'other', label: 'Product Hunt', url: 'https://producthunt.com', icon: 'producthunt', displayOrder: 19, enabled: false },
     { platform: 'other', label: 'Buy Me a Coffee', url: 'https://buymeacoffee.com', icon: 'buymeacoffee', displayOrder: 20, enabled: true },
-  ]);
+  ]));
 
   console.log('Seeding experience...');
-  await Experience.deleteMany({});
-  await Experience.insertMany([
+  await Experience.deleteMany({ owner });
+  await Experience.insertMany(own([
     {
       company: 'Sample Technologies Inc.',
       position: 'Senior Software Engineer',
@@ -336,11 +342,11 @@ async function main() {
       technologies: [],
       displayOrder: 20,
     },
-  ]);
+  ]));
 
   console.log('Seeding education...');
-  await Education.deleteMany({});
-  await Education.insertMany([
+  await Education.deleteMany({ owner });
+  await Education.insertMany(own([
     {
       institution: 'DeepLearning.AI',
       degree: 'Short Course',
@@ -521,11 +527,11 @@ async function main() {
       description: 'Secondary schooling.' + SAMPLE_NOTE,
       displayOrder: 20,
     },
-  ]);
+  ]));
 
   console.log('Seeding projects...');
-  await Project.deleteMany({});
-  await Project.insertMany([
+  await Project.deleteMany({ owner });
+  await Project.insertMany(own([
     {
       title: 'AI Insurance Intelligence Platform',
       slug: 'ai-insurance-intelligence-platform',
@@ -911,7 +917,7 @@ async function main() {
       results: 'Sample project - illustrative results only.' + SAMPLE_NOTE,
       technologies: [tid('python'), tid('langchain'), tid('rag'), tid('mongodb')],
     },
-  ]);
+  ]));
 
   console.log('Seed complete.');
   await disconnectDB();
