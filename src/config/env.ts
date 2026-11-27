@@ -57,4 +57,13 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
-export const clientOrigins = env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean);
+/**
+ * Deployed frontends that may always call the API, whatever CLIENT_URL says —
+ * both schemes, since the browser sends whichever the page was loaded over.
+ */
+const BUILT_IN_ORIGINS = ['https://snapfolio.arenzalabs.in', 'http://snapfolio.arenzalabs.in'];
+
+/** Allowed browser origins: CLIENT_URL (comma-separated) plus the built-in ones. Trailing slashes are ignored. */
+export const clientOrigins = Array.from(
+  new Set([...env.CLIENT_URL.split(','), ...BUILT_IN_ORIGINS].map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean))
+);
